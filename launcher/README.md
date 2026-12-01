@@ -32,6 +32,8 @@ The first time you open the launcher it is filled with example systems on `examp
 
 **AWS accounts** holds a list of accounts (ID and name) and the roles to open them with. The launcher builds one link per account and role from a URL template, in which `{accountId}` and `{roleName}` are filled in. Set the default roles for all accounts, and add extra roles per account where needed.
 
+The defaults are placeholders: a `myorg.awsapps.com` start URL and the roles `ReadOnlyAccess` and `AdministratorAccess`. Set your own access portal URL and role names in **AWS accounts**.
+
 ## Backup and moving between browsers
 
 **Data** shows all your systems, AWS accounts and settings as JSON. Copy it to back up or move to another browser, then paste it there and save.
