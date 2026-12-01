@@ -4,6 +4,8 @@ A small tracker for all the jobs around the house: touching up paint, plastering
 
 Everything runs in the browser. Jobs are stored in `localStorage`; nothing is sent anywhere.
 
+![Home jobs: open jobs by room, with a job opened on the right](screenshot.png)
+
 ## Adding jobs
 
 Type a job in the box at the top and press Enter. Two kinds of tags are picked out of the text:
