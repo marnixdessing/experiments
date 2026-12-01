@@ -9,6 +9,7 @@ Each experiment lives in its own folder and is self-contained: open its `index.h
 | Project | What it is |
 |---|---|
 | [Launcher](launcher/) | A quick, keyboard-driven launcher for opening applications and AWS accounts. |
+| [Home jobs](home-jobs/) | A tracker for jobs around the house, with rooms, sizes, a shopping list and jobs that wait on each other. |
 
 ## Publishing
 
