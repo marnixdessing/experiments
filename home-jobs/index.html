@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home jobs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e07a2f'/%3E%3Cpath d='M16 34 32 20l16 14v14H16z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark light;
+  --bg: #12110f;
+  --panel: #1c1a17;
+  --panel2: #25221e;
+  --border: rgba(255, 255, 255, .10);
+  --text: #eeeae4;
+  --muted: #9d968b;
+  --accent: hsl(25 80% 58%);
+  --danger: #ff7b72;
+  --quick: hsl(145 55% 52%);
+  --halfday: hsl(200 70% 60%);
+  --day: hsl(265 65% 70%);
+  --outsource: hsl(35 85% 60%);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f3ee;
+    --panel: #fff;
+    --panel2: #efebe4;
+    --border: rgba(40, 30, 20, .12);
+    --text: #221d17;
+    --muted: #6f675c;
+    --accent: hsl(22 80% 45%);
+    --danger: #c62828;
+    --quick: hsl(145 60% 32%);
+    --halfday: hsl(205 70% 38%);
+    --day: hsl(265 45% 45%);
+    --outsource: hsl(30 85% 38%);
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+/* top bar with quick add */
+.top {
+  padding: 14px 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.brand { font-weight: 700; font-size: 17px; margin-right: auto; }
+#quick {
+  width: 100%;
+  padding: 13px 14px;
+  font-size: 17px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  outline: none;
+}
+#quick:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.hint { font-size: 12px; color: var(--muted); margin: 6px 2px 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip.preview { border-color: var(--accent); }
+.chip-sep { width: 1px; background: var(--border); margin: 2px 4px; }
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { color: var(--danger); }
+.icon-btn { border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 4px 6px; border-radius: 6px; font-size: 16px; line-height: 1; }
+.icon-btn:hover { color: var(--text); background: var(--panel2); }
+
+/* tabs and filters */
+.tabs { display: flex; gap: 4px; margin: 14px 0 10px; }
+.tab {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  padding: 8px 6px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tab.on { border-color: var(--accent); color: var(--accent); }
+.tab .count { color: var(--muted); font-weight: 500; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.filters-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+/* layout: list and detail */
+.layout { display: block; padding-bottom: 40px; }
+@media (min-width: 800px) {
+  .layout.with-detail { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px; align-items: start; }
+}
+
+.group-title { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 18px 2px 8px; }
+.group-title:first-child { margin-top: 4px; }
+.jobs { display: grid; gap: 8px; }
+.job {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: start;
+  padding: 10px 10px 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--size, var(--border));
+  border-radius: 12px;
+}
+.job.sel { border-color: var(--accent); border-left-color: var(--size, var(--accent)); }
+.job.blocked { opacity: .62; }
+.job.done .job-title { text-decoration: line-through; color: var(--muted); }
+.check {
+  width: 22px; height: 22px; margin-top: 1px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.check:hover { border-color: var(--accent); }
+.job.done .check { background: var(--accent); border-color: var(--accent); }
+.job-main { min-width: 0; cursor: pointer; }
+.job-title { font-weight: 600; overflow-wrap: anywhere; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
+.job-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.size { color: var(--size); font-weight: 600; }
+.job-reason { font-size: 12.5px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+.star { font-size: 18px; color: var(--muted); }
+.star.on { color: var(--accent); }
+.empty { text-align: center; color: var(--muted); padding: 50px 16px; }
+.empty b { color: var(--text); }
+
+details#done { margin-top: 22px; }
+details#done summary { cursor: pointer; color: var(--muted); font-weight: 600; padding: 6px 2px; }
+details#done .jobs { margin-top: 8px; }
+
+.shop-group { margin-bottom: 14px; }
+.shop-item { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; cursor: pointer; }
+.shop-item input { width: 18px; height: 18px; accent-color: var(--accent); }
+.shop-job { border: 0; background: none; padding: 0; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.shop-job:hover { color: var(--text); }
+
+/* detail panel: full screen on mobile, side column on wider screens */
+#detail {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  background: var(--bg);
+  padding: 14px 16px 40px;
+}
+@media (min-width: 800px) {
+  #detail {
+    position: sticky;
+    top: 16px;
+    inset: auto;
+    z-index: auto;
+    max-height: calc(100vh - 32px);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+}
+.d-head { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.d-head .sp { flex: 1; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.field > span, .section-title { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  outline: none;
+}
+.input:focus { border-color: var(--accent); }
+textarea.input { resize: vertical; min-height: 60px; white-space: pre-wrap; }
+#d-title { font-size: 17px; font-weight: 600; }
+.section { margin-top: 18px; }
+.section-title { margin-bottom: 6px; display: block; }
+.row { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
+.row .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.row.bought .txt { text-decoration: line-through; color: var(--muted); }
+.row input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); }
+.link { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: inherit; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+.status { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.options { display: grid; gap: 4px; margin-top: 6px; }
+.after-option { text-align: left; border: 1px dashed var(--border); background: transparent; padding: 6px 10px; border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; }
+.after-option:hover { border-color: var(--accent); }
+.error { color: var(--danger); font-size: 13px; min-height: 0; margin-top: 4px; }
+.note { padding: 8px 10px; border-radius: 9px; background: var(--panel2); margin-top: 8px; }
+.note-head { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.note-head .sp { flex: 1; }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 3px; }
+.note .actions { display: flex; gap: 6px; margin-top: 6px; }
+.add-row { display: flex; gap: 8px; margin-top: 6px; }
+.add-row .input { flex: 1; min-width: 0; }
+.d-foot { display: flex; gap: 8px; margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); }
+.d-foot .sp { flex: 1; }
+
+/* data dialog */
+dialog {
+  width: min(680px, 94vw);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 18px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog h2 { margin: 0 0 8px; font-size: 18px; }
+dialog p { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+#data-json { width: 100%; min-height: 300px; font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+.dlg-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.dlg-foot .sp { flex: 1; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand">Home jobs</div>
+      <button class="btn" id="btn-data" type="button">Data</button>
+    </div>
+    <input id="quick" type="text" autocomplete="off" autofocus placeholder="Add a job… paint door #hallway !quick" aria-label="Add a job">
+    <p class="hint">Press Enter to add, <b>/</b> to jump back here. <b>#room</b> sets the room, <b>!size</b> the size: !quick !halfday !day !outsource (or !q !h !d !o). Dutch works too: !snel !halvedag !dag !uitbesteden.</p>
+    <div class="chips" id="add-chips"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" id="tabs"></nav>
+  <div class="layout" id="layout">
+    <section id="list" aria-live="polite"></section>
+    <aside id="detail" hidden></aside>
+  </div>
+</div>
+
+<dialog id="data-dlg">
+  <h2>Data</h2>
+  <p>Your jobs live in this browser's localStorage only. Download or copy this JSON as a backup, or to move your jobs to another browser. Paste JSON here and press Import to replace everything.</p>
+  <textarea id="data-json" class="input" spellcheck="false"></textarea>
+  <div class="error" id="data-error"></div>
+  <div class="dlg-foot">
+    <button class="btn" id="data-download" type="button">Download</button>
+    <label class="btn">Open file… <input type="file" id="data-file" accept=".json,application/json" hidden></label>
+    <span class="sp"></span>
+    <button class="btn" id="data-close" type="button">Close</button>
+    <button class="btn primary" id="data-import" type="button">Import</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+// Storage: localStorage, with an in-memory fallback when it is unavailable.
+const KEY = 'home-jobs.v1';
+const mem = {};
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] ?? null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } }
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+const SIZES = ['quick', 'halfday', 'day', 'outsource'];
+const SIZE_LABEL = { quick: 'Quick', halfday: 'Half day', day: 'Day+', outsource: 'Outsource' };
+const SIZE_ALIASES = {
+  quick: ['quick', 'q', 'snel', 'klein', 's', 'k'],
+  halfday: ['halfday', 'h', 'halvedag', 'hd'],
+  day: ['day', 'd', 'dag', 'groot', 'g'],
+  outsource: ['outsource', 'o', 'uitbesteden', 'extern', 'u', 'e']
+};
+const ALIAS = {};
+for (const [size, names] of Object.entries(SIZE_ALIASES)) for (const n of names) ALIAS[n] = size;
+
+const str = v => (typeof v === 'string' ? v : '');
+const sameText = (a, b) => a.localeCompare(b, 'nl', { sensitivity: 'base' }) === 0;
+const byText = (a, b) => a.localeCompare(b, 'nl');
+
+function normJob(j) {
+  if (!j || typeof j !== 'object' || !str(j.title).trim()) return null;
+  return {
+    id: str(j.id) || uid(),
+    title: str(j.title).trim(),
+    description: str(j.description),
+    room: str(j.room).trim(),
+    size: SIZES.includes(j.size) ? j.size : 'quick',
+    starred: !!j.starred,
+    buy: (Array.isArray(j.buy) ? j.buy : [])
+      .filter(b => b && str(b.text).trim())
+      .map(b => ({ id: str(b.id) || uid(), text: str(b.text).trim(), bought: !!b.bought })),
+    after: (Array.isArray(j.after) ? j.after : []).filter(x => typeof x === 'string'),
+    notes: (Array.isArray(j.notes) ? j.notes : [])
+      .filter(n => n && str(n.text).trim())
+      .map(n => ({ id: str(n.id) || uid(), at: str(n.at) || new Date().toISOString(), text: str(n.text) })),
+    createdAt: str(j.createdAt) || new Date().toISOString(),
+    doneAt: str(j.doneAt) || null
+  };
+}
+
+// Returns a clean state object, or throws with a readable message.
+function normState(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.jobs)) throw new Error('Expected an object with a "jobs" list.');
+  const jobs = o.jobs.map(normJob).filter(Boolean);
+  const ids = new Set(jobs.map(j => j.id));
+  if (ids.size !== jobs.length) throw new Error('Two jobs have the same id.');
+  for (const j of jobs) j.after = [...new Set(j.after)].filter(id => id !== j.id && ids.has(id));
+  return { version: 1, jobs };
+}
+
+function load() {
+  try {
+    const raw = store.get(KEY);
+    if (raw) return normState(JSON.parse(raw));
+  } catch (e) { console.warn('Could not read saved jobs, starting empty.', e); }
+  return { version: 1, jobs: [] };
+}
+
+let state = load();
+const save = () => store.set(KEY, JSON.stringify(state));
+
+const ui = {
+  view: 'now',
+  selected: null,
+  addRoom: '',
+  addSize: '',
+  filterRoom: '',
+  filterSize: '',
+  doneOpen: false,
+  afterQuery: '',
+  afterError: '',
+  editingNote: null
+};
+
+// Job helpers
+const byId = id => state.jobs.find(j => j.id === id);
+const openJobs = () => state.jobs.filter(j => !j.doneAt);
+
+function rooms() {
+  const out = [];
+  for (const j of state.jobs) if (j.room && !out.some(r => sameText(r, j.room))) out.push(j.room);
+  return out.sort(byText);
+}
+function canonicalRoom(name) {
+  name = name.trim();
+  return rooms().find(r => sameText(r, name)) || name;
+}
+
+function blockers(job) {
+  return {
+    buy: job.buy.filter(b => !b.bought).map(b => b.text),
+    waiting: job.after.map(byId).filter(p => p && !p.doneAt)
+  };
+}
+function isBlocked(job) {
+  if (job.doneAt) return false;
+  const b = blockers(job);
+  return b.buy.length > 0 || b.waiting.length > 0;
+}
+
+// True when `from` already waits on `target`, directly or through other jobs.
+function dependsOn(from, target, seen = new Set()) {
+  if (from === target) return true;
+  if (seen.has(from)) return false;
+  seen.add(from);
+  const job = byId(from);
+  return !!job && job.after.some(id => dependsOn(id, target, seen));
+}
+
+function sortJobs(list) {
+  return list.slice().sort((a, b) => (b.starred - a.starred) || b.createdAt.localeCompare(a.createdAt));
+}
+
+// Quick add: "#room" sets the room, "!size" the size, the rest is the title.
+function parseQuick(text) {
+  let room = '', size = '';
+  const rest = [];
+  for (const tok of text.trim().split(/\s+/).filter(Boolean)) {
+    const r = tok.match(/^#([\p{L}\p{N}_-]+)$/u);
+    const s = tok.match(/^!([\p{L}]+)$/u);
+    if (r) room = r[1].replace(/[-_]+/g, ' ').trim();
+    else if (s && ALIAS[s[1].toLowerCase()]) size = ALIAS[s[1].toLowerCase()];
+    else rest.push(tok);
+  }
+  return { title: rest.join(' '), room, size };
+}
+
+function addJob(text) {
+  const p = parseQuick(text);
+  if (!p.title) return false;
+  const room = p.room || ui.addRoom;
+  state.jobs.push(normJob({
+    title: p.title,
+    room: room ? canonicalRoom(room) : '',
+    size: p.size || ui.addSize || 'quick',
+    createdAt: new Date().toISOString()
+  }));
+  save();
+  return true;
+}
+
+function deleteJob(id) {
+  state.jobs = state.jobs.filter(j => j.id !== id);
+  for (const j of state.jobs) j.after = j.after.filter(a => a !== id);
+  if (ui.selected === id) ui.selected = null;
+  save();
+}
+
+function setDone(job, done) {
+  job.doneAt = done ? new Date().toISOString() : null;
+  save();
+}
+
+// DOM helper
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k === 'value' || (k in el && typeof v !== 'string')) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
+  return el;
+}
+const $ = id => document.getElementById(id);
+const fmtDate = iso => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+// Rendering
+function render() {
+  renderAddChips();
+  renderTabs();
+  renderList();
+  renderDetail();
+}
+
+function renderAddChips() {
+  const parsed = parseQuick($('quick').value);
+  const typedRoom = parsed.room ? canonicalRoom(parsed.room) : '';
+  const chip = (attrs, label, on, preview) =>
+    h('button', Object.assign({ type: 'button', class: 'chip' + (on ? ' on' : '') + (preview ? ' preview' : '') }, attrs), label);
+  const roomChips = rooms().map(r => chip({
+    'data-room': r,
+    onclick: () => { ui.addRoom = sameText(ui.addRoom, r) ? '' : r; renderAddChips(); $('quick').focus(); }
+  }, '#' + r, sameText(ui.addRoom, r), typedRoom && sameText(typedRoom, r)));
+  const sizeChips = SIZES.map(s => chip({
+    'data-size': s,
+    onclick: () => { ui.addSize = ui.addSize === s ? '' : s; renderAddChips(); $('quick').focus(); }
+  }, SIZE_LABEL[s], ui.addSize === s, parsed.size === s));
+  $('add-chips').replaceChildren(...sizeChips, ...(roomChips.length ? [h('span', { class: 'chip-sep' })] : []), ...roomChips);
+}
+
+function renderTabs() {
+  const open = openJobs();
+  const counts = {
+    now: open.filter(j => !isBlocked(j)).length,
+    shopping: open.reduce((n, j) => n + j.buy.filter(b => !b.bought).length, 0),
+    rooms: open.length
+  };
+  const labels = { now: 'Now', shopping: 'Shopping', rooms: 'Rooms' };
+  $('tabs').replaceChildren(...Object.keys(labels).map(v => h('button', {
+    type: 'button',
+    class: 'tab' + (ui.view === v ? ' on' : ''),
+    'data-view': v,
+    onclick: () => { ui.view = v; render(); }
+  }, labels[v] + ' ', h('span', { class: 'count' }, String(counts[v])))));
+}
+
+function reasonText(job) {
+  const b = blockers(job);
+  const parts = [];
+  if (b.waiting.length) parts.push('waiting on: ' + b.waiting.map(p => p.title).join(', '));
+  if (b.buy.length) parts.push('buy: ' + b.buy.join(', '));
+  return parts.join(' · ');
+}
+
+function jobCard(job) {
+  const blocked = isBlocked(job);
+  const open = () => selectJob(job.id);
+  const meta = [h('span', { class: 'size' }, SIZE_LABEL[job.size])];
+  if (job.room) meta.push(h('span', null, '#' + job.room));
+  if (job.notes.length) meta.push(h('span', null, job.notes.length + (job.notes.length === 1 ? ' note' : ' notes')));
+  if (job.doneAt) meta.push(h('span', null, 'done ' + fmtDate(job.doneAt)));
+  return h('div', {
+    class: 'job' + (blocked ? ' blocked' : '') + (job.doneAt ? ' done' : '') + (ui.selected === job.id ? ' sel' : ''),
+    'data-id': job.id,
+    style: '--size: var(--' + job.size + ')'
+  },
+    h('button', {
+      type: 'button',
+      class: 'check',
+      title: job.doneAt ? 'Reopen' : 'Mark as done',
+      'aria-label': job.doneAt ? 'Reopen' : 'Mark as done',
+      onclick: () => { setDone(job, !job.doneAt); render(); }
+    }),
+    h('div', { class: 'job-main', onclick: open },
+      h('button', { type: 'button', class: 'job-title' }, job.title),
+      h('div', { class: 'job-meta' }, meta),
+      blocked ? h('div', { class: 'job-reason' }, reasonText(job)) : null
+    ),
+    job.doneAt ? h('span') : h('button', {
+      type: 'button',
+      class: 'icon-btn star' + (job.starred ? ' on' : ''),
+      title: job.starred ? 'Unstar' : 'Star: do this next',
+      'aria-label': 'Star',
+      onclick: () => { job.starred = !job.starred; save(); render(); }
+    }, job.starred ? '★' : '☆')
+  );
+}
+
+function doneSection() {
+  const done = state.jobs.filter(j => j.doneAt).sort((a, b) => b.doneAt.localeCompare(a.doneAt));
+  if (!done.length) return null;
+  return h('details', { id: 'done', open: ui.doneOpen, ontoggle: e => { ui.doneOpen = e.target.open; } },
+    h('summary', null, 'Done (' + done.length + ')'),
+    h('div', { class: 'jobs' }, done.map(jobCard))
+  );
+}
+
+function emptyState(msg) {
+  return h('div', { class: 'empty' }, msg);
+}
+
+function renderList() {
+  const list = $('list');
+  const open = openJobs();
+  let content;
+  if (!state.jobs.length) {
+    content = [h('div', { class: 'empty' },
+      h('b', null, 'No jobs yet.'), h('br'),
+      'Type one above, for example: ', h('b', null, 'touch up paint by the door #hallway !quick'))];
+  } else if (ui.view === 'now') {
+    content = [renderFilters(), viewNow(open), doneSection()];
+  } else if (ui.view === 'shopping') {
+    content = [viewShopping(open)];
+  } else {
+    content = [viewRooms(open), doneSection()];
+  }
+  list.replaceChildren(...content.filter(Boolean));
+}
+
+function renderFilters() {
+  const rs = rooms().filter(r => openJobs().some(j => sameText(j.room, r)));
+  if (ui.filterRoom && !rs.some(r => sameText(r, ui.filterRoom))) ui.filterRoom = '';
+  const chip = (attrs, label, on, click) => h('button', Object.assign({ type: 'button', class: 'chip' + (on ? ' on' : ''), onclick: click }, attrs), label);
+  return h('div', { class: 'filters' },
+    h('span', { class: 'filters-label' }, 'Filter:'),
+    SIZES.map(s => chip({ 'data-size': s }, SIZE_LABEL[s], ui.filterSize === s, () => { ui.filterSize = ui.filterSize === s ? '' : s; render(); })),
+    rs.length ? h('span', { class: 'chip-sep' }) : null,
+    rs.map(r => chip({ 'data-room': r }, '#' + r, sameText(ui.filterRoom, r), () => { ui.filterRoom = sameText(ui.filterRoom, r) ? '' : r; render(); }))
+  );
+}
+
+function viewNow(open) {
+  const jobs = sortJobs(open.filter(j => !isBlocked(j)
+    && (!ui.filterSize || j.size === ui.filterSize)
+    && (!ui.filterRoom || sameText(j.room, ui.filterRoom))));
+  if (!jobs.length) {
+    return emptyState(open.length
+      ? 'Nothing you can start right now with these filters. Check Shopping or Rooms for blocked jobs.'
+      : 'All done. Nice.');
+  }
+  return h('div', { class: 'jobs' }, jobs.map(jobCard));
+}
+
+function viewShopping(open) {
+  const groups = sortJobs(open.filter(j => j.buy.some(b => !b.bought)));
+  if (!groups.length) return emptyState('Nothing to buy.');
+  return h('div', null, groups.map(job => h('div', { class: 'shop-group' },
+    h('button', { type: 'button', class: 'shop-job', onclick: () => selectJob(job.id) }, job.title + (job.room ? '  #' + job.room : '')),
+    job.buy.filter(b => !b.bought).map(b => h('label', { class: 'shop-item' },
+      h('input', { type: 'checkbox', onchange: () => { b.bought = true; save(); render(); } }),
+      h('span', null, b.text)
+    ))
+  )));
+}
+
+function viewRooms(open) {
+  if (!open.length) return emptyState('No open jobs.');
+  const groups = new Map();
+  for (const j of open) {
+    const key = j.room ? (rooms().find(r => sameText(r, j.room)) || j.room) : '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(j);
+  }
+  const keys = [...groups.keys()].sort((a, b) => (a === '') - (b === '') || byText(a, b));
+  return h('div', null, keys.map(k => [
+    h('div', { class: 'group-title' }, k || 'No room'),
+    h('div', { class: 'jobs' }, sortJobs(groups.get(k)).map(jobCard))
+  ]));
+}
+
+function selectJob(id) {
+  if (ui.selected !== id) { ui.afterQuery = ''; ui.afterError = ''; ui.editingNote = null; }
+  ui.selected = id;
+  render();
+  $('detail').scrollTop = 0;
+}
+
+function closeDetail() {
+  ui.selected = null;
+  render();
+}
+
+function renderDetail() {
+  const det = $('detail');
+  const job = ui.selected && byId(ui.selected);
+  $('layout').classList.toggle('with-detail', !!job);
+  if (!job) { det.hidden = true; det.replaceChildren(); return; }
+  det.hidden = false;
+
+  // Field edits save and refresh the list, but keep the detail form (and its focus) as is.
+  const edit = fn => e => { fn(e.target.value); save(); renderAddChips(); renderTabs(); renderList(); };
+
+  const head = h('div', { class: 'd-head' },
+    h('button', { type: 'button', class: 'btn', id: 'd-close', onclick: closeDetail }, '← Back'),
+    h('span', { class: 'sp' }),
+    job.doneAt ? null : h('button', {
+      type: 'button', id: 'd-star', class: 'icon-btn star' + (job.starred ? ' on' : ''),
+      title: 'Star: do this next', onclick: () => { job.starred = !job.starred; save(); render(); }
+    }, job.starred ? '★' : '☆'),
+    h('button', {
+      type: 'button', id: 'd-done', class: 'btn' + (job.doneAt ? '' : ' primary'),
+      onclick: () => { setDone(job, !job.doneAt); render(); }
+    }, job.doneAt ? 'Reopen' : 'Mark done')
+  );
+
+  const roomList = h('datalist', { id: 'room-list' }, rooms().map(r => h('option', { value: r })));
+  const fields = [
+    h('label', { class: 'field' }, h('span', null, 'Title'),
+      h('input', { class: 'input', id: 'd-title', value: job.title, oninput: edit(v => { if (v.trim()) job.title = v.trim(); }) })),
+    h('label', { class: 'field' }, h('span', null, 'Description'),
+      h('textarea', { class: 'input', id: 'd-desc', rows: 3, value: job.description, oninput: edit(v => { job.description = v; }) })),
+    h('label', { class: 'field' }, h('span', null, 'Room'),
+      h('input', { class: 'input', id: 'd-room', list: 'room-list', value: job.room, autocomplete: 'off',
+        oninput: edit(v => { job.room = v.trim(); }),
+        onchange: e => { job.room = e.target.value.trim() ? canonicalRoom(e.target.value) : ''; e.target.value = job.room; save(); render(); } })),
+    roomList,
+    h('div', { class: 'field' }, h('span', null, 'Size'),
+      h('div', { class: 'chips', style: 'margin-top:0' }, SIZES.map(s => h('button', {
+        type: 'button', class: 'chip' + (job.size === s ? ' on' : ''), 'data-dsize': s,
+        onclick: () => { job.size = s; save(); render(); }
+      }, SIZE_LABEL[s]))))
+  ];
+
+  det.replaceChildren(head, ...fields, buySection(job), afterSection(job), notesSection(job),
+    h('div', { class: 'd-foot' },
+      h('span', { class: 'status' }, 'Added ' + fmtDate(job.createdAt)),
+      h('span', { class: 'sp' }),
+      h('button', { type: 'button', class: 'btn danger', id: 'd-delete', onclick: () => {
+        if (confirm('Delete "' + job.title + '"? This cannot be undone.')) { deleteJob(job.id); render(); }
+      } }, 'Delete')
+    ));
+}
+
+function buySection(job) {
+  const add = () => {
+    const input = $('buy-new');
+    const text = input.value.trim();
+    if (!text) return;
+    job.buy.push({ id: uid(), text, bought: false });
+    save();
+    render();
+    $('buy-new').focus();
+  };
+  return h('div', { class: 'section' },
+    h('span', { class: 'section-title' }, 'To buy first'),
+    job.buy.map(b => h('div', { class: 'row buy-item' + (b.bought ? ' bought' : '') },
+      h('input', { type: 'checkbox', checked: b.bought, 'aria-label': 'Bought', onchange: e => { b.bought = e.target.checked; save(); render(); } }),
+      h('span', { class: 'txt' }, b.text),
+      h('button', { type: 'button', class: 'icon-btn', title: 'Remove', onclick: () => { job.buy = job.buy.filter(x => x !== b); save(); render(); } }, '×')
+    )),
+    h('div', { class: 'add-row' },
+      h('input', { class: 'input', id: 'buy-new', placeholder: 'Add something to buy…', autocomplete: 'off',
+        onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); add(); } } }),
+      h('button', { type: 'button', class: 'btn', onclick: add }, 'Add')
+    )
+  );
+}
+
+function afterSection(job) {
+  const q = ui.afterQuery.trim().toLocaleLowerCase('nl');
+  const options = q ? sortJobs(state.jobs.filter(j => j.id !== job.id && !j.doneAt && !job.after.includes(j.id)
+    && j.title.toLocaleLowerCase('nl').includes(q))).slice(0, 8) : [];
+  const neededFor = state.jobs.filter(j => j.after.includes(job.id));
+  const link = j => h('button', { type: 'button', class: 'link', onclick: () => selectJob(j.id) }, j.title);
+  const pick = p => {
+    if (dependsOn(p.id, job.id)) {
+      ui.afterError = 'Can\'t add: "' + p.title + '" already waits on this job.';
+    } else {
+      job.after.push(p.id);
+      ui.afterQuery = '';
+      ui.afterError = '';
+      save();
+    }
+    render();
+    $('after-search').focus();
+  };
+  return h('div', { class: 'section' },
+    h('span', { class: 'section-title' }, 'Do after'),
+    job.after.map(byId).filter(Boolean).map(p => h('div', { class: 'row after-item' },
+      h('span', { class: 'txt' }, link(p)),
+      h('span', { class: 'status' }, p.doneAt ? 'done' : 'open'),
+      h('button', { type: 'button', class: 'icon-btn', title: 'Remove', onclick: () => { job.after = job.after.filter(x => x !== p.id); save(); render(); } }, '×')
+    )),
+    h('input', { class: 'input', id: 'after-search', placeholder: 'Search a job this one waits on…', autocomplete: 'off', value: ui.afterQuery,
+      style: 'margin-top:6px',
+      oninput: e => {
+        ui.afterQuery = e.target.value;
+        ui.afterError = '';
+        const pos = e.target.selectionStart;
+        renderDetail();
+        const el = $('after-search');
+        el.focus();
+        el.setSelectionRange(pos, pos);
+      } }),
+    options.length ? h('div', { class: 'options' }, options.map(p => h('button', { type: 'button', class: 'after-option', onclick: () => pick(p) }, '+ ' + p.title))) : null,
+    q && !options.length ? h('div', { class: 'status', style: 'margin-top:6px' }, 'No open jobs match.') : null,
+    ui.afterError ? h('div', { class: 'error', id: 'after-error' }, ui.afterError) : null,
+    neededFor.length ? h('div', { class: 'status', style: 'margin-top:8px;white-space:normal' }, 'Needed for: ',
+      neededFor.map((j, i) => [i ? ', ' : '', link(j)])) : null
+  );
+}
+
+function notesSection(job) {
+  const add = () => {
+    const text = $('note-new').value;
+    if (!text.trim()) return;
+    job.notes.push({ id: uid(), at: new Date().toISOString(), text: text.replace(/^\s*\n|\s+$/g, '') });
+    save();
+    render();
+  };
+  const notes = job.notes.slice().reverse().map(n => {
+    if (ui.editingNote === n.id) {
+      const ta = h('textarea', { class: 'input', rows: 3, value: n.text });
+      return h('div', { class: 'note' },
+        ta,
+        h('div', { class: 'actions' },
+          h('button', { type: 'button', class: 'btn primary note-save', onclick: () => {
+            if (ta.value.trim()) n.text = ta.value.replace(/^\s*\n|\s+$/g, '');
+            ui.editingNote = null;
+            save();
+            render();
+          } }, 'Save'),
+          h('button', { type: 'button', class: 'btn', onclick: () => { ui.editingNote = null; render(); } }, 'Cancel')
+        ));
+    }
+    return h('div', { class: 'note' },
+      h('div', { class: 'note-head' },
+        h('span', null, fmtDate(n.at)),
+        h('span', { class: 'sp' }),
+        h('button', { type: 'button', class: 'icon-btn note-edit', title: 'Edit', onclick: () => { ui.editingNote = n.id; render(); } }, '✎'),
+        h('button', { type: 'button', class: 'icon-btn note-del', title: 'Delete', onclick: () => {
+          job.notes = job.notes.filter(x => x !== n);
+          save();
+          render();
+        } }, '×')
+      ),
+      h('div', { class: 'note-text' }, n.text));
+  });
+  return h('div', { class: 'section' },
+    h('span', { class: 'section-title' }, 'Notes'),
+    h('textarea', { class: 'input', id: 'note-new', rows: 2, placeholder: 'Add a note… (Ctrl+Enter to save)',
+      onkeydown: e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); } } }),
+    h('div', { class: 'add-row', style: 'justify-content:flex-end' },
+      h('button', { type: 'button', class: 'btn', id: 'note-add', onclick: add }, 'Add note')),
+    notes
+  );
+}
+
+// Quick add input
+$('quick').addEventListener('input', renderAddChips);
+$('quick').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (addJob(e.target.value)) {
+    e.target.value = '';
+    render();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && ui.selected && !$('data-dlg').open) closeDetail();
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (e.key === '/' && !typing && !$('data-dlg').open) {
+    e.preventDefault();
+    if (ui.selected && !matchMedia('(min-width: 800px)').matches) closeDetail();
+    window.scrollTo(0, 0);
+    $('quick').focus();
+  }
+});
+
+// Data dialog: export, download and import
+const dlg = $('data-dlg');
+$('btn-data').addEventListener('click', () => {
+  $('data-json').value = JSON.stringify(state, null, 2);
+  $('data-error').textContent = '';
+  dlg.showModal();
+});
+$('data-close').addEventListener('click', () => dlg.close());
+$('data-download').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'home-jobs-' + new Date().toISOString().slice(0, 10) + '.json' });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('data-file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (file) $('data-json').value = await file.text();
+  e.target.value = '';
+});
+$('data-import').addEventListener('click', () => {
+  let next;
+  try {
+    next = normState(JSON.parse($('data-json').value));
+  } catch (err) {
+    $('data-error').textContent = 'Could not import: ' + err.message;
+    return;
+  }
+  state = next;
+  ui.selected = null;
+  save();
+  dlg.close();
+  render();
+});
+
+render();
+})();
+</script>
+</body>
+</html>
