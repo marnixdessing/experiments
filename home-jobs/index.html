@@ -15,6 +15,7 @@
   --text: #eeeae4;
   --muted: #9d968b;
   --accent: hsl(25 80% 58%);
+  --on-accent: #1d1208;
   --danger: #ff7b72;
   --quick: hsl(145 55% 52%);
   --halfday: hsl(200 70% 60%);
@@ -30,6 +31,7 @@
     --text: #221d17;
     --muted: #6f675c;
     --accent: hsl(22 80% 45%);
+    --on-accent: #fff;
     --danger: #c62828;
     --quick: hsl(145 60% 32%);
     --halfday: hsl(205 70% 38%);
@@ -76,7 +78,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   font-size: 13px;
   cursor: pointer;
 }
-.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .chip.preview { border-color: var(--accent); }
 .chip-sep { width: 1px; background: var(--border); margin: 2px 4px; }
 
@@ -90,7 +92,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.danger { color: var(--danger); }
 .icon-btn { border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 4px 6px; border-radius: 6px; font-size: 16px; line-height: 1; }
 .icon-btn:hover { color: var(--text); background: var(--panel2); }
@@ -328,6 +330,7 @@ function normJob(j) {
 function normState(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.jobs)) throw new Error('Expected an object with a "jobs" list.');
   const jobs = o.jobs.map(normJob).filter(Boolean);
+  if (jobs.length < o.jobs.length) throw new Error((o.jobs.length - jobs.length) + ' of ' + o.jobs.length + ' jobs have no title.');
   const ids = new Set(jobs.map(j => j.id));
   if (ids.size !== jobs.length) throw new Error('Two jobs have the same id.');
   for (const j of jobs) j.after = [...new Set(j.after)].filter(id => id !== j.id && ids.has(id));
@@ -399,16 +402,24 @@ function sortJobs(list) {
 
 // Quick add: "#room" sets the room, "!size" the size, the rest is the title.
 function parseQuick(text) {
-  let room = '', size = '';
-  const rest = [];
-  for (const tok of text.trim().split(/\s+/).filter(Boolean)) {
-    const r = tok.match(/^#([\p{L}\p{N}_-]+)$/u);
-    const s = tok.match(/^!([\p{L}]+)$/u);
-    if (r) room = r[1].replace(/[-_]+/g, ' ').trim();
-    else if (s && ALIAS[s[1].toLowerCase()]) size = ALIAS[s[1].toLowerCase()];
-    else rest.push(tok);
+  let room = '', size = '', roomAt = -1;
+  const words = [];
+  for (const tok of text.normalize('NFC').trim().split(/\s+/).filter(Boolean)) {
+    const r = tok.match(/^#([\p{L}\p{M}\p{N}_-]+)$/u);
+    const s = tok.match(/^!(\p{L}+)$/u);
+    if (r) {
+      // Only the last room tag counts; earlier ones stay in the title.
+      if (roomAt >= 0) words[roomAt].keep = true;
+      room = r[1].replace(/[-_]+/g, ' ').trim();
+      roomAt = words.length;
+      words.push({ tok, keep: false });
+    } else if (s && ALIAS[s[1].toLowerCase()]) {
+      size = ALIAS[s[1].toLowerCase()];
+    } else {
+      words.push({ tok, keep: true });
+    }
   }
-  return { title: rest.join(' '), room, size };
+  return { title: words.filter(w => w.keep).map(w => w.tok).join(' '), room, size };
 }
 
 function addJob(text) {
@@ -531,6 +542,7 @@ function jobCard(job) {
       class: 'icon-btn star' + (job.starred ? ' on' : ''),
       title: job.starred ? 'Unstar' : 'Star: do this next',
       'aria-label': 'Star',
+      'aria-pressed': String(job.starred),
       onclick: () => { job.starred = !job.starred; save(); render(); }
     }, job.starred ? '★' : '☆')
   );
@@ -584,9 +596,9 @@ function viewNow(open) {
     && (!ui.filterSize || j.size === ui.filterSize)
     && (!ui.filterRoom || sameText(j.room, ui.filterRoom))));
   if (!jobs.length) {
-    return emptyState(open.length
-      ? 'Nothing you can start right now with these filters. Check Shopping or Rooms for blocked jobs.'
-      : 'All done. Nice.');
+    if (!open.length) return emptyState('All done. Nice.');
+    return emptyState((ui.filterSize || ui.filterRoom ? 'Nothing you can start right now with these filters.' : 'Nothing you can start right now.')
+      + ' Check Shopping or Rooms for blocked jobs.');
   }
   return h('div', { class: 'jobs' }, jobs.map(jobCard));
 }
@@ -656,12 +668,12 @@ function renderDetail() {
   const roomList = h('datalist', { id: 'room-list' }, rooms().map(r => h('option', { value: r })));
   const fields = [
     h('label', { class: 'field' }, h('span', null, 'Title'),
-      h('input', { class: 'input', id: 'd-title', value: job.title, oninput: edit(v => { if (v.trim()) job.title = v.trim(); }) })),
+      h('input', { class: 'input', id: 'd-title', value: job.title, oninput: edit(v => { if (v.trim()) job.title = v.trim(); }),
+        onblur: e => { if (!e.target.value.trim()) e.target.value = job.title; } })),
     h('label', { class: 'field' }, h('span', null, 'Description'),
       h('textarea', { class: 'input', id: 'd-desc', rows: 3, value: job.description, oninput: edit(v => { job.description = v; }) })),
     h('label', { class: 'field' }, h('span', null, 'Room'),
       h('input', { class: 'input', id: 'd-room', list: 'room-list', value: job.room, autocomplete: 'off',
-        oninput: edit(v => { job.room = v.trim(); }),
         onchange: e => { job.room = e.target.value.trim() ? canonicalRoom(e.target.value) : ''; e.target.value = job.room; save(); render(); } })),
     roomList,
     h('div', { class: 'field' }, h('span', null, 'Size'),
@@ -808,8 +820,11 @@ $('quick').addEventListener('keydown', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && ui.selected && !$('data-dlg').open) closeDetail();
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (e.key === 'Escape' && !$('data-dlg').open) {
+    if (typing && document.activeElement.id !== 'quick') document.activeElement.blur();
+    else if (ui.selected) closeDetail();
+  }
   if (e.key === '/' && !typing && !$('data-dlg').open) {
     e.preventDefault();
     if (ui.selected && !matchMedia('(min-width: 800px)').matches) closeDetail();
@@ -847,10 +862,20 @@ $('data-import').addEventListener('click', () => {
     $('data-error').textContent = 'Could not import: ' + err.message;
     return;
   }
+  const n = state.jobs.length;
+  if (n && !confirm('Replace your ' + n + ' current job' + (n === 1 ? '' : 's') + ' with the ' + next.jobs.length + ' imported?')) return;
   state = next;
   ui.selected = null;
   save();
   dlg.close();
+  render();
+});
+
+// Another tab changed the jobs: reload them so this tab doesn't overwrite them.
+window.addEventListener('storage', e => {
+  if (e.key !== KEY) return;
+  state = load();
+  if (ui.selected && !byId(ui.selected)) ui.selected = null;
   render();
 });
 
