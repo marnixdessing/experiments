@@ -16,6 +16,10 @@ This repo is a collection of small, independent browser experiments, published a
 - **No secrets or real internal data.** The site is public. Use placeholder URLs and IDs (`example.nl`, `123456789012`); real data belongs in the user's browser (for example `localStorage`) or an import file that is not committed.
 - **Keep the index in sync.** When you add, rename or remove an experiment, update the list in the root `index.html` and the table in the root `README.md` in the same change.
 
+## Changes
+
+`main` is protected and deploys the site. Every change goes through a pull request from a feature branch; never push to `main`.
+
 ## Style
 
 - Boring, explicit code; no frameworks or dependencies unless the experiment is about them.
