@@ -18,7 +18,7 @@ Type a job in the box at the top and press Enter. Two kinds of tags are picked o
 | Day+ | `!day` `!d` | `!dag` `!groot` `!g` |
 | Outsource (someone else does it) | `!outsource` `!o` | `!uitbesteden` `!extern` `!u` `!e` |
 
-An unknown `!word` stays in the title. Without a size, a job is Quick.
+An unknown `!word` stays in the title. Without a size, a job is Quick. With more than one `#room`, the last one counts and the others stay in the title.
 
 Example: `muur stucen #woonkamer !dag`.
 
@@ -44,4 +44,4 @@ A job is blocked while it has something left to buy or waits on a job that is no
 
 ## Backup and moving between browsers
 
-Your jobs only exist in this browser: clearing site data deletes them. **Data** shows all jobs as JSON. Download or copy it as a backup, and paste it (or open the file) in another browser and press **Import** to replace the jobs there.
+Your jobs only exist in this browser: clearing site data deletes them. **Data** shows all jobs as JSON. Download or copy it as a backup, and paste it (or open the file) in another browser and press **Import** to replace the jobs there. Import asks before it replaces existing jobs, and refuses data with jobs that have no title.
