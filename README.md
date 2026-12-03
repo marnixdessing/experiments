@@ -10,6 +10,7 @@ Each experiment lives in its own folder and is self-contained: open its `index.h
 |---|---|
 | [Launcher](launcher/) | A quick, keyboard-driven launcher for opening applications and AWS accounts. |
 | [Home jobs](home-jobs/) | A tracker for jobs around the house, with rooms, sizes, a shopping list and jobs that wait on each other. |
+| [Motif](https://motif.aws.marnixdessing.nl/) | An app for uploading dance videos, with searching, filtering and playback. Hosted on its own site. |
 
 ## Publishing
 
